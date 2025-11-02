@@ -278,7 +278,7 @@ def load_checkpoint(cfg: CheckpointConfig, trainer, **passthrough_args):
     return extra_state, epoch_itr
 
 
-def load_checkpoint_to_cpu(path, arg_overrides=None, load_on_all_ranks=False):
+def load_checkpoint_to_cpu(path, arg_overrides=None, load_on_all_ranks=False, weights_only=False):
     """Loads a checkpoint to CPU (with upgrading for backward compatibility).
 
     If doing single-GPU training or if the checkpoint is only being loaded by at
@@ -312,7 +312,7 @@ def load_checkpoint_to_cpu(path, arg_overrides=None, load_on_all_ranks=False):
         local_path = PathManager.get_local_path(path)
 
     with open(local_path, "rb") as f:
-        state = torch.load(f, map_location=torch.device("cpu"))
+        state = torch.load(f, weights_only=weights_only, map_location=torch.device("cpu"))
 
     if "args" in state and state["args"] is not None and arg_overrides is not None:
         args = state["args"]
@@ -859,7 +859,7 @@ def save_ema_as_checkpoint(src_path, dst_path):
     torch_persistent_save(state, dst_path)
 
 
-def load_ema_from_checkpoint(fpath):
+def load_ema_from_checkpoint(fpath, weights_only=True):
     """Loads exponential moving averaged (EMA) checkpoint from input and
     returns a model with ema weights.
 
@@ -877,6 +877,7 @@ def load_ema_from_checkpoint(fpath):
     with PathManager.open(fpath, "rb") as f:
         new_state = torch.load(
             f,
+            weights_only=weights_only,
             map_location=(
                 lambda s, _: torch.serialization.default_restore_location(s, "cpu")
             ),

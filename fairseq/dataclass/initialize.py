@@ -5,6 +5,7 @@
 """isort:skip_file"""
 
 import logging
+import dataclasses
 from hydra.core.config_store import ConfigStore
 from fairseq.dataclass.configs import FairseqConfig
 from omegaconf import DictConfig, OmegaConf
@@ -19,7 +20,14 @@ def hydra_init(cfg_name="config") -> None:
     cs.store(name=f"{cfg_name}", node=FairseqConfig)
 
     for k in FairseqConfig.__dataclass_fields__:
-        v = FairseqConfig.__dataclass_fields__[k].default
+        field = FairseqConfig.__dataclass_fields__[k]
+        if not isinstance(field.default, dataclasses._MISSING_TYPE):
+            v = field.default
+        elif not isinstance(field.default_factory, dataclasses._MISSING_TYPE):
+            v = field.default_factory()
+        else:
+            raise ValueError(f"FairseqConfig.{k} has not default value or factory!")
+        print(k, v, v is not dataclasses._MISSING_TYPE)
         try:
             cs.store(name=k, node=v)
         except BaseException:
